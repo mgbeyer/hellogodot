@@ -1,0 +1,19 @@
+# Godot cache and editor data
+.godot/
+
+# Generated translations
+*.translation
+
+# Export builds
+/export/
+/build/
+/builds/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / editor settings
+.vscode/
+.idea/
