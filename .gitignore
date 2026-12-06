@@ -17,3 +17,7 @@ Desktop.ini
 # IDE / editor settings
 .vscode/
 .idea/
+
+# Godot temporary files
+*.tmp
+*.bak
