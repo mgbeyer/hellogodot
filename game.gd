@@ -182,9 +182,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func init_game() -> void:
 	game_off = true
 	
-	label_game_over.hide()
-	label_pause.hide()
-
 	score_label_prefix = label_score.text
 
 	fall_timer.timeout.connect(_on_fall_timer_timeout)
@@ -194,12 +191,13 @@ func init_game() -> void:
 	fall_timer.stop()
 	pause_blink_timer.stop()
 	
+	reset_game_labels()
+	
 func new_game() -> void:
 	cancel_line_clear_animation()
 	pause_game()
 
-	label_game_over.hide()
-	label_pause.hide()
+	reset_game_labels()
 
 	game_off = false
 	hard_dropping = false
@@ -237,6 +235,10 @@ func new_game() -> void:
 	fall_timer.wait_time = NORMAL_SPEED
 	fall_timer.start()
 		
+func reset_game_labels() -> void:
+	label_game_over.hide()
+	label_pause.hide()
+	
 func initialize_board() -> void:
 	board.clear()
 	clear_board()
