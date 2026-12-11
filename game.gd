@@ -64,7 +64,12 @@ const BOARD_WIDTH: int = 10
 const BOARD_HEIGHT: int = 20
 const BORDER_OFFS: int = 1
 
-const NORMAL_SPEED: float = 1.0
+const LINES_PER_LEVEL: int = 10
+
+const LEVEL_SPEEDS: Array[float] = [
+	1.00, 0.85, 0.70, 0.60, 0.50,
+	0.40, 0.32, 0.25, 0.20, 0.15
+]
 const SOFT_DROP_SPEED: float = 0.05
 const HARD_DROP_SPEED: float = 0.01
 
@@ -101,6 +106,7 @@ var next_next_tile_idx: int = 0
 var curr_phase_idx: int = 0
 
 var score: int = 0;
+var lines_cleared: int = 0
 var score_label_prefix: String
 var level: int = 1
 var hard_drop_distance: int = 0
@@ -119,6 +125,9 @@ var line_clear_flashes: Array[Polygon2D] = []
 @onready var map_next_tile: TileMapLayer = panel_next_tile.get_node("NextTileMap")
 @onready var label_pause: Label = %HUD.get_node("PauseLabel")
 @onready var pause_blink_timer: Timer = %HUD.get_node("PauseBlinkTimer")
+@onready var label_level: Label = %HUD.get_node("LevelLabel")
+@onready var label_level_progress: Label = %HUD.get_node("LevelProgressLabel")
+@onready var level_progress_bar: ProgressBar = %HUD.get_node("LevelProgressBar")
 
 func _ready() -> void:
 	init_game()
@@ -167,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		fall_timer.start()
 
 	elif event.is_action_released("soft_drop"):
-		fall_timer.wait_time = NORMAL_SPEED
+		update_fall_speed()
 		fall_timer.start()
 
 	elif event.is_action_pressed("rotate"):
@@ -183,6 +192,7 @@ func init_game() -> void:
 	game_off = true
 	
 	score_label_prefix = label_score.text
+	label_level_progress.text = ""
 
 	fall_timer.timeout.connect(_on_fall_timer_timeout)
 	pause_blink_timer.timeout.connect(_on_pause_blink_timer_timeout)
@@ -201,9 +211,13 @@ func new_game() -> void:
 
 	game_off = false
 	hard_dropping = false
+	hard_drop_distance = 0
+
 	score = 0
 	level = 1
-	hard_drop_distance = 0
+	lines_cleared = 0
+	update_fall_speed()
+	update_level_display()
 
 	label_score.text = "%s 0" % score_label_prefix
 
@@ -232,7 +246,7 @@ func new_game() -> void:
 	print_curr_tile(true)
 
 	move_timer = 0.0
-	fall_timer.wait_time = NORMAL_SPEED
+	update_fall_speed()
 	fall_timer.start()
 		
 func reset_game_labels() -> void:
@@ -443,7 +457,11 @@ func score_cleared_lines(lines: int) -> void:
 
 	if points > 0:
 		add_score(points * level)
-		
+
+	lines_cleared += lines
+	update_level()
+	update_level_display()
+			
 func get_completed_lines() -> Array[int]:
 	var completed_lines: Array[int] = []
 
@@ -571,7 +589,7 @@ func continue_after_lock() -> void:
 		game_off = false
 		hard_dropping = false
 		print_curr_tile(true)
-		fall_timer.wait_time = NORMAL_SPEED
+		update_fall_speed()
 		fall_timer.start()
 	else:
 		game_off = true
@@ -591,3 +609,28 @@ func cancel_line_clear_animation() -> void:
 	line_clear_tween = null
 	clearing_lines = false
 					
+func update_level() -> void:
+	var new_level: int = (lines_cleared / LINES_PER_LEVEL) + 1
+
+	if new_level != level:
+		level = new_level
+		update_fall_speed()
+		update_level_display()
+
+func update_fall_speed() -> void:
+	var speed_index: int = mini(level - 1, LEVEL_SPEEDS.size() - 1)
+	fall_timer.wait_time = LEVEL_SPEEDS[speed_index]
+
+func update_level_display() -> void:
+	var progress: int = lines_cleared % LINES_PER_LEVEL
+
+	label_level.text = "Level: %d" % level
+
+	label_level_progress.text = "%d / %d" % [
+		progress,
+		LINES_PER_LEVEL
+	]
+
+	level_progress_bar.max_value = LINES_PER_LEVEL
+	level_progress_bar.value = progress
+	

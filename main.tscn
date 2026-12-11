@@ -45,17 +45,17 @@ offset_bottom = 379.0
 theme_override_font_sizes/font_size = 50
 
 [node name="ScoreLabel" parent="HUD" index="3" unique_id=1515949899]
-offset_left = 454.0
-offset_top = 292.0
-offset_right = 531.0
-offset_bottom = 326.0
+offset_left = 456.0
+offset_top = 385.0
+offset_right = 545.0
+offset_bottom = 419.0
 text = "SCORE: "
 
 [node name="StartButton" parent="HUD" index="4" unique_id=315012528]
-offset_left = 456.0
-offset_top = 372.0
-offset_right = 610.0
-offset_bottom = 415.0
+offset_left = 454.0
+offset_top = 482.0
+offset_right = 608.0
+offset_bottom = 525.0
 focus_mode = 0
 
 [node name="PauseLabel" type="Label" parent="HUD" unique_id=1162347406]
@@ -72,5 +72,30 @@ vertical_alignment = 1
 [node name="PauseBlinkTimer" type="Timer" parent="HUD" unique_id=355047291]
 unique_name_in_owner = true
 wait_time = 0.5
+
+[node name="LevelLabel" type="Label" parent="HUD" unique_id=1731623397]
+unique_name_in_owner = true
+offset_left = 454.0
+offset_top = 285.0
+offset_right = 528.0
+offset_bottom = 319.0
+theme_override_font_sizes/font_size = 24
+text = "LEVEL:"
+vertical_alignment = 1
+
+[node name="LevelProgressBar" type="ProgressBar" parent="HUD" unique_id=1905597452]
+unique_name_in_owner = true
+offset_left = 459.0
+offset_top = 327.0
+offset_right = 579.0
+offset_bottom = 354.0
+
+[node name="LevelProgressLabel" type="Label" parent="HUD" unique_id=474636255]
+unique_name_in_owner = true
+offset_left = 588.0
+offset_top = 328.0
+offset_right = 648.0
+offset_bottom = 351.0
+text = "dummy"
 
 [editable path="HUD"]
