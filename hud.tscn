@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://dvtuun2mto3x"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qbdty"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.18072194, 0.180722, 0.18072182, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8vrlf"]
+bg_color = Color(0.7676979, 0.56063324, 7.70092e-07, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h2yge"]
+bg_color = Color(0.73154813, 0.56324726, 0.33717737, 1)
+
+[node name="HUD" type="CanvasLayer" unique_id=1573298543]
+
+[node name="TilePanel" type="Panel" parent="." unique_id=1114577642]
+offset_left = 766.0
+offset_top = 204.0
+offset_right = 942.0
+offset_bottom = 339.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_qbdty")
+
+[node name="NextTileLabel" type="Label" parent="." unique_id=1688080788]
+offset_left = 761.0
+offset_top = 158.0
+offset_right = 946.0
+offset_bottom = 195.0
+theme_override_font_sizes/font_size = 24
+text = "NEXT TILE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GameOverLabel" type="Label" parent="." unique_id=187891361]
+offset_left = 274.0
+offset_top = 300.0
+offset_right = 314.0
+offset_bottom = 323.0
+theme_override_font_sizes/font_size = 30
+text = "KAPUTT!!!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="." unique_id=1515949899]
+offset_left = 773.0
+offset_top = 371.0
+offset_right = 850.0
+offset_bottom = 405.0
+theme_override_font_sizes/font_size = 24
+text = "Score: "
+vertical_alignment = 1
+
+[node name="StartButton" type="Button" parent="." unique_id=315012528]
+offset_left = 773.0
+offset_top = 454.0
+offset_right = 927.0
+offset_bottom = 497.0
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0.41693416, 0.10390215, 0, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_8vrlf")
+theme_override_styles/hover = SubResource("StyleBoxFlat_h2yge")
+text = "NEW GAME"

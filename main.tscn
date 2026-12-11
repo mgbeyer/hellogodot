@@ -1,45 +1,8 @@
 [gd_scene format=4 uid="uid://5td4ornbutf7"]
 
-[ext_resource type="Texture2D" uid="uid://dv3yjsbtlgcs5" path="res://assets/tetrominoes.png" id="1_0xm2m"]
+[ext_resource type="TileSet" uid="uid://oi7ju56k00s7" path="res://tileset.tres" id="1_h2yge"]
 [ext_resource type="Script" uid="uid://vnb6i4ouwu1" path="res://game.gd" id="2_0xm2m"]
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_h2yge"]
-texture = ExtResource("1_0xm2m")
-0:0/0 = 0
-1:0/0 = 0
-2:0/0 = 0
-3:0/0 = 0
-4:0/0 = 0
-5:0/0 = 0
-6:0/0 = 0
-7:0/0 = 0
-8:0/0 = 0
-9:0/0 = 0
-10:0/0 = 0
-11:0/0 = 0
-12:0/0 = 0
-13:0/0 = 0
-14:0/0 = 0
-15:0/0 = 0
-0:1/0 = 0
-1:1/0 = 0
-2:1/0 = 0
-3:1/0 = 0
-4:1/0 = 0
-5:1/0 = 0
-6:1/0 = 0
-7:1/0 = 0
-8:1/0 = 0
-9:1/0 = 0
-10:1/0 = 0
-11:1/0 = 0
-12:1/0 = 0
-13:1/0 = 0
-14:1/0 = 0
-15:1/0 = 0
-
-[sub_resource type="TileSet" id="TileSet_qbdty"]
-sources/1 = SubResource("TileSetAtlasSource_h2yge")
+[ext_resource type="PackedScene" uid="uid://dvtuun2mto3x" path="res://hud.tscn" id="3_h2yge"]
 
 [node name="main" type="Node2D" unique_id=1928200216]
 
@@ -47,11 +10,67 @@ sources/1 = SubResource("TileSetAtlasSource_h2yge")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="board" unique_id=992880044]
 unique_name_in_owner = true
-tile_map_data = PackedByteArray("AAAAAAAAAQAPAAAAAAAAAAEAAQAPAAAAAAAAAAIAAQAPAAAAAAAAAAMAAQAPAAAAAAAAAAQAAQAPAAAAAAAAAAUAAQAPAAAAAAAAAAYAAQAPAAAAAAAAAAcAAQAPAAAAAAAAAAgAAQAPAAAAAAAAAAkAAQAPAAAAAAAAAAoAAQAPAAAAAAAAAAsAAQAPAAAAAAAAAAwAAQAPAAAAAAAAAA0AAQAPAAAAAAAAAA4AAQAPAAAAAAAAAA8AAQAPAAAAAAAAABAAAQAPAAAAAAAAABEAAQAPAAAAAAAAABIAAQAPAAAAAAAAABMAAQAPAAAAAAAAABQAAQAPAAAAAAAAABUAAQAPAAAAAAABAAAAAQAPAAAAAAABABUAAQAPAAAAAAACAAAAAQAPAAAAAAACABUAAQAPAAAAAAADAAAAAQAPAAAAAAADABUAAQAPAAAAAAAEAAAAAQAPAAAAAAAEABUAAQAPAAAAAAAFAAAAAQAPAAAAAAAFABUAAQAPAAAAAAAGAAAAAQAPAAAAAAAGABUAAQAPAAAAAAAHAAAAAQAPAAAAAAAHABUAAQAPAAAAAAAIAAAAAQAPAAAAAAAIABUAAQAPAAAAAAAJAAAAAQAPAAAAAAAJABUAAQAPAAAAAAAKAAAAAQAPAAAAAAAKABUAAQAPAAAAAAALAAAAAQAPAAAAAAALAAEAAQAPAAAAAAALAAIAAQAPAAAAAAALAAMAAQAPAAAAAAALAAQAAQAPAAAAAAALAAUAAQAPAAAAAAALAAYAAQAPAAAAAAALAAcAAQAPAAAAAAALAAgAAQAPAAAAAAALAAkAAQAPAAAAAAALAAoAAQAPAAAAAAALAAsAAQAPAAAAAAALAAwAAQAPAAAAAAALAA0AAQAPAAAAAAALAA4AAQAPAAAAAAALAA8AAQAPAAAAAAALABAAAQAPAAAAAAALABEAAQAPAAAAAAALABIAAQAPAAAAAAALABMAAQAPAAAAAAALABQAAQAPAAAAAAALABUAAQAPAAAAAAA=")
-tile_set = SubResource("TileSet_qbdty")
+tile_map_data = PackedByteArray("AAAAAAAAAQAHAAAAAAAAAAEAAQAHAAAAAAAAAAIAAQAHAAAAAAAAAAMAAQAHAAAAAAAAAAQAAQAHAAAAAAAAAAUAAQAHAAAAAAAAAAYAAQAHAAAAAAAAAAcAAQAHAAAAAAAAAAgAAQAHAAAAAAAAAAkAAQAHAAAAAAAAAAoAAQAHAAAAAAAAAAsAAQAHAAAAAAAAAAwAAQAHAAAAAAAAAA0AAQAHAAAAAAAAAA4AAQAHAAAAAAAAAA8AAQAHAAAAAAAAABAAAQAHAAAAAAAAABEAAQAHAAAAAAAAABIAAQAHAAAAAAAAABMAAQAHAAAAAAAAABQAAQAHAAAAAAAAABUAAQAHAAAAAAABAAAAAQAHAAAAAAABABUAAQAHAAAAAAACAAAAAQAHAAAAAAACABUAAQAHAAAAAAADAAAAAQAHAAAAAAADABUAAQAHAAAAAAAEAAAAAQAHAAAAAAAEABUAAQAHAAAAAAAFAAAAAQAHAAAAAAAFABUAAQAHAAAAAAAGAAAAAQAHAAAAAAAGABUAAQAHAAAAAAAHAAAAAQAHAAAAAAAHABUAAQAHAAAAAAAIAAAAAQAHAAAAAAAIABUAAQAHAAAAAAAJAAAAAQAHAAAAAAAJABUAAQAHAAAAAAAKAAAAAQAHAAAAAAAKABUAAQAHAAAAAAALAAAAAQAHAAAAAAALAAEAAQAHAAAAAAALAAIAAQAHAAAAAAALAAMAAQAHAAAAAAALAAQAAQAHAAAAAAALAAUAAQAHAAAAAAALAAYAAQAHAAAAAAALAAcAAQAHAAAAAAALAAgAAQAHAAAAAAALAAkAAQAHAAAAAAALAAoAAQAHAAAAAAALAAsAAQAHAAAAAAALAAwAAQAHAAAAAAALAA0AAQAHAAAAAAALAA4AAQAHAAAAAAALAA8AAQAHAAAAAAALABAAAQAHAAAAAAALABEAAQAHAAAAAAALABIAAQAHAAAAAAALABMAAQAHAAAAAAALABQAAQAHAAAAAAALABUAAQAHAAAAAAA=")
+tile_set = ExtResource("1_h2yge")
 
 [node name="game" type="Node" parent="." unique_id=716871872]
 script = ExtResource("2_0xm2m")
 
 [node name="FallTimer" type="Timer" parent="game" unique_id=1513514452]
 unique_name_in_owner = true
+
+[node name="HUD" parent="." unique_id=1573298543 instance=ExtResource("3_h2yge")]
+unique_name_in_owner = true
+
+[node name="TilePanel" parent="HUD" index="0" unique_id=1114577642]
+offset_left = 446.0
+offset_top = 69.0
+offset_right = 638.0
+offset_bottom = 261.0
+
+[node name="NextTileMap" type="TileMapLayer" parent="HUD/TilePanel" index="0" unique_id=204823260]
+tile_set = ExtResource("1_h2yge")
+
+[node name="NextTileLabel" parent="HUD" index="1" unique_id=1688080788]
+offset_left = 444.0
+offset_top = 24.0
+offset_right = 629.0
+offset_bottom = 61.0
+
+[node name="GameOverLabel" parent="HUD" index="2" unique_id=187891361]
+offset_left = 72.0
+offset_top = 310.0
+offset_right = 303.0
+offset_bottom = 379.0
+theme_override_font_sizes/font_size = 50
+
+[node name="ScoreLabel" parent="HUD" index="3" unique_id=1515949899]
+offset_left = 454.0
+offset_top = 292.0
+offset_right = 531.0
+offset_bottom = 326.0
+text = "SCORE: "
+
+[node name="StartButton" parent="HUD" index="4" unique_id=315012528]
+offset_left = 456.0
+offset_top = 372.0
+offset_right = 610.0
+offset_bottom = 415.0
+focus_mode = 0
+
+[node name="PauseLabel" type="Label" parent="HUD" unique_id=1162347406]
+unique_name_in_owner = true
+offset_left = 72.0
+offset_top = 310.0
+offset_right = 303.0
+offset_bottom = 379.0
+theme_override_font_sizes/font_size = 50
+text = "PAUSE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PauseBlinkTimer" type="Timer" parent="HUD" unique_id=355047291]
+unique_name_in_owner = true
+wait_time = 0.5
+
+[editable path="HUD"]

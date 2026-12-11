@@ -75,6 +75,8 @@ const MOVE_REPEAT_DELAY: float = 0.12
 var move_timer: float = 0.0
 
 var game_off: bool = false
+var game_paused: bool = false
+var hard_dropping: bool = false
 
 var board: Array[Array] = []
 var tetromino_bag: Array[int] = []
@@ -83,34 +85,34 @@ var curr_pos: Vector2i = Vector2i(BOARD_WIDTH / 2, 1)
 
 var curr_tile: Array
 var curr_tile_idx: int = 0
+var next_tile: Array
+var next_tile_idx: int = 0
+var next_next_tile: Array
+var next_next_tile_idx: int = 0
 var curr_phase_idx: int = 0
+
+var score: int = 0;
 
 @onready var tilemap: TileMapLayer = %TileMapLayer
 @onready var fall_timer: Timer = %FallTimer
 @onready var atlas_source_id: int = tilemap.get_tile_set().get_source_id(0)
-
-
-func initialize_board() -> void:
-	board.clear()
-
-	for y in range(BOARD_HEIGHT):
-		var row: Array[int] = []
-
-		for x in range(BOARD_WIDTH):
-			row.append(0)
-		
-		board.append(row)
-
+@onready var label_game_over: Node = %HUD.get_node("GameOverLabel")
+@onready var label_score: Node = %HUD.get_node("ScoreLabel")
+@onready var button_start: Node = %HUD.get_node("StartButton")
+@onready var panel_next_tile: Node = %HUD.get_node("TilePanel")
+@onready var map_next_tile: TileMapLayer = panel_next_tile.get_node("NextTileMap")
+@onready var label_pause: Label = %HUD.get_node("PauseLabel")
+@onready var pause_blink_timer: Timer = %HUD.get_node("PauseBlinkTimer")
 
 func _ready() -> void:
-	initialize_board()
-	set_next_tile()
-	print_curr_tile(true)
 	fall_timer.timeout.connect(_on_fall_timer_timeout)
-	fall_timer.start()
+	pause_blink_timer.timeout.connect(_on_pause_blink_timer_timeout)
+	button_start.pressed.connect(new_game)
 
+	new_game()
+	
 func _process(delta: float) -> void:
-	if game_off:
+	if game_off or game_paused or hard_dropping:
 		return
 
 	if Input.is_action_pressed("move_left"):
@@ -127,14 +129,21 @@ func _process(delta: float) -> void:
 
 	else:
 		move_timer = 0.0
-			
+					
 func _on_fall_timer_timeout() -> void:
 	move_piece(Vector2i.DOWN)
 		
+func _on_pause_blink_timer_timeout() -> void:
+	label_pause.visible = !label_pause.visible
+
 func _unhandled_input(event: InputEvent) -> void:
-	if game_off:
+	if event.is_action_pressed("pause"):
+		toggle_pause()
 		return
-	
+
+	if game_off or game_paused or hard_dropping:
+		return
+
 	if event.is_action_pressed("soft_drop"):
 		fall_timer.wait_time = SOFT_DROP_SPEED
 		fall_timer.start()
@@ -147,10 +156,61 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_tile()
 
 	elif event.is_action_pressed("hard_drop"):
-		game_off = true
+		hard_dropping = true
 		fall_timer.wait_time = HARD_DROP_SPEED
 		fall_timer.start()
+				
+func new_game() -> void:
+	pause_game()
+	game_off = false
+	hard_dropping = false
+	score = 0;
+	curr_pos = Vector2i(BOARD_WIDTH / 2, 1)
+	map_next_tile.clear()
+	initialize_board()
+	tetromino_bag.clear()
 
+	var current: Dictionary = pick_tile()
+	var next: Dictionary = pick_tile()
+	var next_next: Dictionary = pick_tile()
+
+	curr_tile = current["tile"]
+	curr_tile_idx = current["idx"]
+
+	next_tile = next["tile"]
+	next_tile_idx = next["idx"]
+
+	next_next_tile = next_next["tile"]
+	next_next_tile_idx = next_next["idx"]
+
+	curr_phase_idx = 0
+
+	print_next_tile()
+	print_curr_tile(true)
+	move_timer = 0.0
+	fall_timer.wait_time = NORMAL_SPEED
+	fall_timer.start()
+	
+func initialize_board() -> void:
+	label_game_over.hide()
+	label_pause.hide()
+	
+	board.clear()
+	clear_board()
+	
+	for y in range(BOARD_HEIGHT):
+		var row: Array[int] = []
+
+		for x in range(BOARD_WIDTH):
+			row.append(0)
+		
+		board.append(row)
+
+func clear_board() -> void:
+	for y in range(BOARD_HEIGHT):
+		for x in range(BOARD_WIDTH):
+			tilemap.erase_cell(Vector2i(x + 1, y + 1))
+			
 func rotate_tile() -> void:
 	if !can_rotate():
 		return
@@ -180,12 +240,16 @@ func lock_piece() -> void:
 	# Check whether the new tetromino can spawn
 	if can_move(Vector2i.ZERO):
 		game_off = false
+		hard_dropping = false
 		print_curr_tile(true)
+		fall_timer.wait_time = NORMAL_SPEED
+		fall_timer.start()
 	else:
 		game_off = true
-		print("GAME OVER")
+		hard_dropping = false
+		label_game_over.show()
 		fall_timer.stop()
-
+				
 func can_rotate() -> bool:
 	var temp_phase_idx = (curr_phase_idx + 1) % 4
 	var check_tile = tetrominos[curr_tile_idx][temp_phase_idx]	
@@ -206,7 +270,6 @@ func can_move(dir: Vector2i) -> bool:
 
 	return true
 
-
 func is_free(pos: Vector2i) -> bool:
 	if pos.x < BORDER_OFFS or pos.x >= BOARD_WIDTH + BORDER_OFFS:
 		return false
@@ -226,6 +289,39 @@ func print_curr_tile(mode: bool) -> void:
 		else:
 			tilemap.erase_cell(cell)
 	
+func print_next_tile() -> void:
+	map_next_tile.clear()
+
+	var tile_size: Vector2i = map_next_tile.tile_set.tile_size
+	var parent_control: Control = map_next_tile.get_parent() as Control
+
+	# Determine the tetromino's bounding box
+	var min_x: int = 999
+	var max_x: int = -999
+	var min_y: int = 999
+	var max_y: int = -999
+
+	for cell: Vector2i in next_tile:
+		min_x = mini(min_x, cell.x)
+		max_x = maxi(max_x, cell.x)
+		min_y = mini(min_y, cell.y)
+		max_y = maxi(max_y, cell.y)
+
+	var tile_width: int = max_x - min_x + 1
+	var tile_height: int = max_y - min_y + 1
+
+	# Center the tetromino in pixel coordinates
+	map_next_tile.position = Vector2(
+		(parent_control.size.x - tile_width * tile_size.x) / 2.0 - min_x * tile_size.x,
+		(parent_control.size.y - tile_height * tile_size.y) / 2.0 - min_y * tile_size.y
+	)
+
+	# Draw the tetromino using its original coordinates
+	var atlas_cell: Vector2i = Vector2i(next_tile_idx, 0)
+
+	for cell: Vector2i in next_tile:
+		map_next_tile.set_cell(cell, atlas_source_id, atlas_cell)
+				
 func refill_bag() -> void:
 	tetromino_bag.clear()
 
@@ -234,10 +330,52 @@ func refill_bag() -> void:
 
 	tetromino_bag.shuffle()
 
-func set_next_tile() -> void:
+func pick_tile() -> Dictionary:
 	if tetromino_bag.is_empty():
 		refill_bag()
-	curr_tile_idx = tetromino_bag.pop_back()	
-	curr_phase_idx = 0;
-	curr_tile = tetrominos[curr_tile_idx][curr_phase_idx]	
+
+	var idx: int = tetromino_bag.pop_back()
+
+	return {
+		"idx": idx,
+		"tile": tetrominos[idx][0]
+	}
+	
+func set_next_tile() -> void:
+	curr_pos = Vector2i(BOARD_WIDTH / 2, 1)
+	
+	curr_tile = next_tile
+	curr_tile_idx = next_tile_idx
+
+	next_tile = next_next_tile
+	next_tile_idx = next_next_tile_idx
+
+	var upcoming: Dictionary = pick_tile()
+
+	next_next_tile = upcoming["tile"]
+	next_next_tile_idx = upcoming["idx"]
+
+	print_next_tile()
+
+	curr_phase_idx = 0	
+
+func toggle_pause() -> void:
+	if game_off or hard_dropping:
+		return
+
+	game_paused = !game_paused
+
+	if game_paused:
+		fall_timer.stop()
+		pause_blink_timer.start()
+		label_pause.show()
+	else:
+		pause_blink_timer.stop()
+		label_pause.hide()
+		fall_timer.start()
+
+func pause_game() -> void:
+	game_paused = false
+	pause_blink_timer.stop()
+	label_pause.hide()
 	
