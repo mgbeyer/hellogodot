@@ -121,12 +121,7 @@ var line_clear_flashes: Array[Polygon2D] = []
 @onready var pause_blink_timer: Timer = %HUD.get_node("PauseBlinkTimer")
 
 func _ready() -> void:
-	score_label_prefix = label_score.text
-	fall_timer.timeout.connect(_on_fall_timer_timeout)
-	pause_blink_timer.timeout.connect(_on_pause_blink_timer_timeout)
-	button_start.pressed.connect(new_game)
-
-	new_game()
+	init_game()
 	
 func _process(delta: float) -> void:
 	if game_off or game_paused or hard_dropping or clearing_lines:
@@ -184,16 +179,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		fall_timer.wait_time = HARD_DROP_SPEED
 		fall_timer.start()
 				
+func init_game() -> void:
+	game_off = true
+	
+	label_game_over.hide()
+	label_pause.hide()
+
+	score_label_prefix = label_score.text
+
+	fall_timer.timeout.connect(_on_fall_timer_timeout)
+	pause_blink_timer.timeout.connect(_on_pause_blink_timer_timeout)
+	button_start.pressed.connect(new_game)
+
+	fall_timer.stop()
+	pause_blink_timer.stop()
+	
 func new_game() -> void:
 	cancel_line_clear_animation()
 	pause_game()
+
+	label_game_over.hide()
+	label_pause.hide()
+
 	game_off = false
 	hard_dropping = false
 	score = 0
 	level = 1
 	hard_drop_distance = 0
-	label_score.text = "Score: 0"
+
+	label_score.text = "%s 0" % score_label_prefix
+
 	curr_pos = Vector2i(BOARD_WIDTH / 2, 1)
+
 	map_next_tile.clear()
 	initialize_board()
 	tetromino_bag.clear()
@@ -215,14 +232,12 @@ func new_game() -> void:
 
 	print_next_tile()
 	print_curr_tile(true)
+
 	move_timer = 0.0
 	fall_timer.wait_time = NORMAL_SPEED
 	fall_timer.start()
-	
+		
 func initialize_board() -> void:
-	label_game_over.hide()
-	label_pause.hide()
-	
 	board.clear()
 	clear_board()
 	
