@@ -68,6 +68,15 @@ const NORMAL_SPEED: float = 1.0
 const SOFT_DROP_SPEED: float = 0.05
 const HARD_DROP_SPEED: float = 0.01
 
+# Scoring configuration
+const SCORE_SINGLE: int = 100
+const SCORE_DOUBLE: int = 300
+const SCORE_TRIPLE: int = 500
+const SCORE_TETRIS: int = 800
+
+const SCORE_SOFT_DROP: int = 1
+const SCORE_HARD_DROP: int = 2
+
 const directions := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
 
 const MOVE_REPEAT_DELAY: float = 0.12
@@ -92,6 +101,9 @@ var next_next_tile_idx: int = 0
 var curr_phase_idx: int = 0
 
 var score: int = 0;
+var score_label_prefix: String
+var level: int = 1
+var hard_drop_distance: int = 0
 
 @onready var tilemap: TileMapLayer = %TileMapLayer
 @onready var fall_timer: Timer = %FallTimer
@@ -105,6 +117,7 @@ var score: int = 0;
 @onready var pause_blink_timer: Timer = %HUD.get_node("PauseBlinkTimer")
 
 func _ready() -> void:
+	score_label_prefix = label_score.text
 	fall_timer.timeout.connect(_on_fall_timer_timeout)
 	pause_blink_timer.timeout.connect(_on_pause_blink_timer_timeout)
 	button_start.pressed.connect(new_game)
@@ -131,8 +144,14 @@ func _process(delta: float) -> void:
 		move_timer = 0.0
 					
 func _on_fall_timer_timeout() -> void:
+	if can_move(Vector2i.DOWN):
+		if hard_dropping:
+			hard_drop_distance += 1
+		elif fall_timer.wait_time == SOFT_DROP_SPEED:
+			add_score(SCORE_SOFT_DROP)
+
 	move_piece(Vector2i.DOWN)
-		
+			
 func _on_pause_blink_timer_timeout() -> void:
 	label_pause.visible = !label_pause.visible
 
@@ -157,6 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event.is_action_pressed("hard_drop"):
 		hard_dropping = true
+		hard_drop_distance = 0
 		fall_timer.wait_time = HARD_DROP_SPEED
 		fall_timer.start()
 				
@@ -164,7 +184,10 @@ func new_game() -> void:
 	pause_game()
 	game_off = false
 	hard_dropping = false
-	score = 0;
+	score = 0
+	level = 1
+	hard_drop_distance = 0
+	label_score.text = "Score: 0"
 	curr_pos = Vector2i(BOARD_WIDTH / 2, 1)
 	map_next_tile.clear()
 	initialize_board()
@@ -234,6 +257,16 @@ func lock_piece() -> void:
 		var pos: Vector2i = curr_pos + t - Vector2i(BORDER_OFFS, BORDER_OFFS)
 		board[pos.y][pos.x] = curr_tile_idx + BORDER_OFFS
 
+	# Award hard drop bonus
+	if hard_dropping:
+		add_score(hard_drop_distance * SCORE_HARD_DROP)
+
+	hard_drop_distance = 0
+
+	# Clear completed lines and award points
+	var cleared_lines: int = clear_completed_lines()
+	score_cleared_lines(cleared_lines)
+
 	# Spawn next tetromino
 	set_next_tile()
 
@@ -249,7 +282,7 @@ func lock_piece() -> void:
 		hard_dropping = false
 		label_game_over.show()
 		fall_timer.stop()
-				
+						
 func can_rotate() -> bool:
 	var temp_phase_idx = (curr_phase_idx + 1) % 4
 	var check_tile = tetrominos[curr_tile_idx][temp_phase_idx]	
@@ -378,4 +411,66 @@ func pause_game() -> void:
 	game_paused = false
 	pause_blink_timer.stop()
 	label_pause.hide()
+
+func add_score(points: int) -> void:
+	score += points
+	label_score.text = "%s %d" % [score_label_prefix, score]
 	
+func score_cleared_lines(lines: int) -> void:
+	var points: int = 0
+
+	match lines:
+		1:
+			points = SCORE_SINGLE
+		2:
+			points = SCORE_DOUBLE
+		3:
+			points = SCORE_TRIPLE
+		4:
+			points = SCORE_TETRIS
+
+	if points > 0:
+		add_score(points * level)
+		
+func clear_completed_lines() -> int:
+	var cleared_lines: int = 0
+	var y: int = BOARD_HEIGHT - 1
+
+	while y >= 0:
+		var full: bool = true
+
+		for x in range(BOARD_WIDTH):
+			if board[y][x] == 0:
+				full = false
+				break
+
+		if full:
+			board.remove_at(y)
+
+			var empty_row: Array[int] = []
+			for x in range(BOARD_WIDTH):
+				empty_row.append(0)
+
+			board.insert(0, empty_row)
+			cleared_lines += 1
+		else:
+			y -= 1
+
+	draw_board()
+
+	return cleared_lines
+
+func draw_board() -> void:
+	clear_board()
+
+	for y in range(BOARD_HEIGHT):
+		for x in range(BOARD_WIDTH):
+			var tile_idx: int = board[y][x]
+
+			if tile_idx != 0:
+				tilemap.set_cell(
+					Vector2i(x + BORDER_OFFS, y + BORDER_OFFS),
+					atlas_source_id,
+					Vector2i(tile_idx - BORDER_OFFS, 0)
+				)
+						
