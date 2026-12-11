@@ -105,6 +105,10 @@ var score_label_prefix: String
 var level: int = 1
 var hard_drop_distance: int = 0
 
+var clearing_lines: bool = false
+var line_clear_tween: Tween
+var line_clear_flashes: Array[Polygon2D] = []
+
 @onready var tilemap: TileMapLayer = %TileMapLayer
 @onready var fall_timer: Timer = %FallTimer
 @onready var atlas_source_id: int = tilemap.get_tile_set().get_source_id(0)
@@ -125,7 +129,7 @@ func _ready() -> void:
 	new_game()
 	
 func _process(delta: float) -> void:
-	if game_off or game_paused or hard_dropping:
+	if game_off or game_paused or hard_dropping or clearing_lines:
 		return
 
 	if Input.is_action_pressed("move_left"):
@@ -160,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_pause()
 		return
 
-	if game_off or game_paused or hard_dropping:
+	if game_off or game_paused or hard_dropping or clearing_lines:
 		return
 
 	if event.is_action_pressed("soft_drop"):
@@ -181,6 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		fall_timer.start()
 				
 func new_game() -> void:
+	cancel_line_clear_animation()
 	pause_game()
 	game_off = false
 	hard_dropping = false
@@ -263,26 +268,16 @@ func lock_piece() -> void:
 
 	hard_drop_distance = 0
 
-	# Clear completed lines and award points
-	var cleared_lines: int = clear_completed_lines()
-	score_cleared_lines(cleared_lines)
+	# Find completed lines
+	var completed_lines: Array[int] = get_completed_lines()
 
-	# Spawn next tetromino
-	set_next_tile()
-
-	# Check whether the new tetromino can spawn
-	if can_move(Vector2i.ZERO):
-		game_off = false
-		hard_dropping = false
-		print_curr_tile(true)
-		fall_timer.wait_time = NORMAL_SPEED
-		fall_timer.start()
-	else:
-		game_off = true
-		hard_dropping = false
-		label_game_over.show()
+	if not completed_lines.is_empty():
+		clearing_lines = true
 		fall_timer.stop()
-						
+		animate_line_clear(completed_lines)
+	else:
+		continue_after_lock()
+								
 func can_rotate() -> bool:
 	var temp_phase_idx = (curr_phase_idx + 1) % 4
 	var check_tile = tetrominos[curr_tile_idx][temp_phase_idx]	
@@ -432,11 +427,10 @@ func score_cleared_lines(lines: int) -> void:
 	if points > 0:
 		add_score(points * level)
 		
-func clear_completed_lines() -> int:
-	var cleared_lines: int = 0
-	var y: int = BOARD_HEIGHT - 1
+func get_completed_lines() -> Array[int]:
+	var completed_lines: Array[int] = []
 
-	while y >= 0:
+	for y in range(BOARD_HEIGHT):
 		var full: bool = true
 
 		for x in range(BOARD_WIDTH):
@@ -445,21 +439,22 @@ func clear_completed_lines() -> int:
 				break
 
 		if full:
-			board.remove_at(y)
+			completed_lines.append(y)
 
-			var empty_row: Array[int] = []
-			for x in range(BOARD_WIDTH):
-				empty_row.append(0)
+	return completed_lines
+	
+func remove_completed_lines(rows: Array[int]) -> void:
+	for i in range(rows.size() - 1, -1, -1):
+		board.remove_at(rows[i])
 
-			board.insert(0, empty_row)
-			cleared_lines += 1
-		else:
-			y -= 1
+	for i in range(rows.size()):
+		var empty_row: Array[int] = []
 
-	draw_board()
+		for x in range(BOARD_WIDTH):
+			empty_row.append(0)
 
-	return cleared_lines
-
+		board.insert(0, empty_row)
+		
 func draw_board() -> void:
 	clear_board()
 
@@ -474,3 +469,108 @@ func draw_board() -> void:
 					Vector2i(tile_idx - BORDER_OFFS, 0)
 				)
 						
+func animate_line_clear(rows: Array[int]) -> void:
+	var tile_size: Vector2i = tilemap.tile_set.tile_size
+
+	line_clear_flashes.clear()
+
+	for row: int in rows:
+		var flash: Polygon2D = Polygon2D.new()
+
+		flash.polygon = PackedVector2Array([
+			Vector2(-tile_size.x / 2.0, -tile_size.y / 2.0),
+			Vector2((BOARD_WIDTH - 0.5) * tile_size.x, -tile_size.y / 2.0),
+			Vector2((BOARD_WIDTH - 0.5) * tile_size.x, tile_size.y / 2.0),
+			Vector2(-tile_size.x / 2.0, tile_size.y / 2.0)
+		])
+
+		flash.position = tilemap.map_to_local(
+			Vector2i(BORDER_OFFS, row + BORDER_OFFS)
+		)
+
+		flash.color = Color(1.0, 1.0, 1.0, 0.0)
+		flash.z_index = 100
+
+		tilemap.add_child(flash)
+		line_clear_flashes.append(flash)
+
+	# Two short flashes
+	line_clear_tween = create_tween()
+
+	line_clear_tween.tween_method(
+		_set_line_flash_alpha.bind(line_clear_flashes),
+		0.0, 0.85, 0.07
+	)
+	line_clear_tween.tween_method(
+		_set_line_flash_alpha.bind(line_clear_flashes),
+		0.85, 0.0, 0.07
+	)
+	line_clear_tween.tween_method(
+		_set_line_flash_alpha.bind(line_clear_flashes),
+		0.0, 0.85, 0.07
+	)
+	line_clear_tween.tween_method(
+		_set_line_flash_alpha.bind(line_clear_flashes),
+		0.85, 0.0, 0.07
+	)
+
+	line_clear_tween.tween_callback(
+		_finish_line_clear.bind(rows, line_clear_flashes)
+	)
+
+func _set_line_flash_alpha(
+	alpha: float,
+	flashes: Array[Polygon2D]
+) -> void:
+	for flash: Polygon2D in flashes:
+		if is_instance_valid(flash):
+			flash.color = Color(1.0, 1.0, 1.0, alpha)
+			
+func _finish_line_clear(
+	rows: Array[int],
+	flashes: Array[Polygon2D]
+) -> void:
+	for flash: Polygon2D in flashes:
+		if is_instance_valid(flash):
+			flash.queue_free()
+
+	line_clear_flashes.clear()
+	line_clear_tween = null
+
+	remove_completed_lines(rows)
+	draw_board()
+
+	score_cleared_lines(rows.size())
+
+	clearing_lines = false
+
+	continue_after_lock()
+	
+func continue_after_lock() -> void:
+	set_next_tile()
+
+	# Check whether the new tetromino can spawn
+	if can_move(Vector2i.ZERO):
+		game_off = false
+		hard_dropping = false
+		print_curr_tile(true)
+		fall_timer.wait_time = NORMAL_SPEED
+		fall_timer.start()
+	else:
+		game_off = true
+		hard_dropping = false
+		label_game_over.show()
+		fall_timer.stop()
+			
+func cancel_line_clear_animation() -> void:
+	if line_clear_tween != null and line_clear_tween.is_running():
+		line_clear_tween.kill()
+
+	for flash: Polygon2D in line_clear_flashes:
+		if is_instance_valid(flash):
+			flash.queue_free()
+
+	line_clear_flashes.clear()
+	line_clear_tween = null
+	clearing_lines = false
+					
