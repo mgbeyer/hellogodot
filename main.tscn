@@ -4,6 +4,28 @@
 [ext_resource type="Script" uid="uid://vnb6i4ouwu1" path="res://game.gd" id="2_0xm2m"]
 [ext_resource type="PackedScene" uid="uid://dvtuun2mto3x" path="res://hud.tscn" id="3_h2yge"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8vrlf"]
+bg_color = Color(0.7676979, 0.56063324, 7.70092e-07, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h2yge"]
+bg_color = Color(0.73154813, 0.56324726, 0.33717737, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lquwl"]
+bg_color = Color(0.6, 0.6, 0.6, 0.7529412)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1bvp3"]
+bg_color = Color(0.6, 0.6, 0.6, 0.7529412)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0, 0, 1)
+
 [node name="main" type="Node2D" unique_id=1928200216]
 
 [node name="board" type="Node2D" parent="." unique_id=1680143805]
@@ -52,9 +74,9 @@ offset_bottom = 419.0
 text = "SCORE: "
 
 [node name="StartButton" parent="HUD" index="4" unique_id=315012528]
-offset_left = 454.0
-offset_top = 482.0
-offset_right = 608.0
+offset_left = 455.0
+offset_top = 480.0
+offset_right = 610.0
 offset_bottom = 525.0
 focus_mode = 0
 
@@ -97,5 +119,95 @@ offset_top = 328.0
 offset_right = 648.0
 offset_bottom = 351.0
 text = "dummy"
+
+[node name="HighScoresButton" type="Button" parent="HUD" unique_id=702939567]
+unique_name_in_owner = true
+offset_left = 455.0
+offset_top = 550.0
+offset_right = 610.0
+offset_bottom = 595.0
+focus_mode = 0
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_hover_color = Color(0.41693416, 0.10390215, 0, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_8vrlf")
+theme_override_styles/hover = SubResource("StyleBoxFlat_h2yge")
+text = "HIGHSCORES"
+
+[node name="HighScoresPanel" type="PanelContainer" parent="HUD" unique_id=1363014568]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 300)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -150.0
+offset_right = 140.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_lquwl")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HUD/HighScoresPanel" unique_id=1136347027]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="HUD/HighScoresPanel/VBoxContainer" unique_id=516928126]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "HIGH SCORES"
+horizontal_alignment = 1
+
+[node name="ScoresContainer" type="VBoxContainer" parent="HUD/HighScoresPanel/VBoxContainer" unique_id=808211715]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="HUD/HighScoresPanel/VBoxContainer" unique_id=755617041]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CloseButton" type="Button" parent="HUD/HighScoresPanel/VBoxContainer" unique_id=2047660664]
+layout_mode = 2
+text = "Close"
+
+[node name="NameEntryPanel" type="PanelContainer" parent="HUD" unique_id=1967206001]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 160)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -80.0
+offset_right = 150.0
+offset_bottom = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1bvp3")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HUD/NameEntryPanel" unique_id=2005669606]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="HUD/NameEntryPanel/VBoxContainer" unique_id=1474869313]
+layout_mode = 2
+text = "NEW HIGH SCORE!"
+horizontal_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="HUD/NameEntryPanel/VBoxContainer" unique_id=1216016500]
+layout_mode = 2
+text = "Your score: "
+
+[node name="NameInput" type="LineEdit" parent="HUD/NameEntryPanel/VBoxContainer" unique_id=1281821611]
+layout_mode = 2
+caret_blink = true
+
+[node name="Spacer" type="Control" parent="HUD/NameEntryPanel/VBoxContainer" unique_id=1073077739]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SubmitButton" type="Button" parent="HUD/NameEntryPanel/VBoxContainer" unique_id=1384227503]
+layout_mode = 2
+text = "Save Score"
 
 [editable path="HUD"]

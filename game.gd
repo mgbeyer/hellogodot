@@ -60,6 +60,19 @@ var tetrominos: Array[Array]  = [
 	j_tetromino
 ]
 
+const DEFAULT_PLAYER_NAMES: Array[String] = [
+	"BLOCKOB",
+	"TETRISLY",
+	"STACKY McSTACKFACE",
+	"BLOCKBUSTER",
+	"TETRIMINATOR",
+	"O-BVIOUSLY",
+	"LINE DANCER",
+	"DROP DEAD",
+	"WELL STACKED",
+	"TETRIX"
+]
+
 const BOARD_WIDTH: int = 10
 const BOARD_HEIGHT: int = 20
 const BORDER_OFFS: int = 1
@@ -85,6 +98,8 @@ const SCORE_HARD_DROP: int = 2
 const directions := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
 
 const MOVE_REPEAT_DELAY: float = 0.12
+
+const HIGH_SCORE_FILE: String = "user://highscores.json"
 
 var move_timer: float = 0.0
 
@@ -115,6 +130,8 @@ var clearing_lines: bool = false
 var line_clear_tween: Tween
 var line_clear_flashes: Array[Polygon2D] = []
 
+var high_scores: Array[Dictionary] = []
+
 @onready var tilemap: TileMapLayer = %TileMapLayer
 @onready var fall_timer: Timer = %FallTimer
 @onready var atlas_source_id: int = tilemap.get_tile_set().get_source_id(0)
@@ -128,6 +145,14 @@ var line_clear_flashes: Array[Polygon2D] = []
 @onready var label_level: Label = %HUD.get_node("LevelLabel")
 @onready var label_level_progress: Label = %HUD.get_node("LevelProgressLabel")
 @onready var level_progress_bar: ProgressBar = %HUD.get_node("LevelProgressBar")
+@onready var button_high_scores: Button = %HUD.get_node("HighScoresButton")
+@onready var panel_high_scores: PanelContainer = %HUD.get_node("HighScoresPanel")
+@onready var scores_container: VBoxContainer = panel_high_scores.get_node("VBoxContainer/ScoresContainer")
+@onready var button_close_high_scores: Button = panel_high_scores.get_node("VBoxContainer/CloseButton")
+@onready var panel_name_entry: PanelContainer = %HUD.get_node("NameEntryPanel")
+@onready var label_name_entry_score: Label = panel_name_entry.get_node("VBoxContainer/ScoreLabel")
+@onready var name_input: LineEdit = panel_name_entry.get_node("VBoxContainer/NameInput")
+@onready var button_submit_score: Button = panel_name_entry.get_node("VBoxContainer/SubmitButton")
 
 func _ready() -> void:
 	init_game()
@@ -202,6 +227,13 @@ func init_game() -> void:
 	pause_blink_timer.stop()
 	
 	reset_game_labels()
+	
+	button_high_scores.pressed.connect(show_high_scores)
+	button_close_high_scores.pressed.connect(hide_high_scores)
+	panel_high_scores.hide()
+	load_high_scores()
+	button_submit_score.pressed.connect(submit_high_score)
+	panel_name_entry.hide()
 	
 func new_game() -> void:
 	cancel_line_clear_animation()
@@ -596,7 +628,10 @@ func continue_after_lock() -> void:
 		hard_dropping = false
 		label_game_over.show()
 		fall_timer.stop()
-			
+
+		if qualifies_high_score():
+			show_name_entry()
+						
 func cancel_line_clear_animation() -> void:
 	if line_clear_tween != null and line_clear_tween.is_running():
 		line_clear_tween.kill()
@@ -634,3 +669,117 @@ func update_level_display() -> void:
 	level_progress_bar.max_value = LINES_PER_LEVEL
 	level_progress_bar.value = progress
 	
+func show_high_scores() -> void:
+	update_high_scores_display()
+	panel_high_scores.show()
+
+func hide_high_scores() -> void:
+	panel_high_scores.hide()
+
+func update_high_scores_display() -> void:
+	# Remove previous entries
+	for child: Node in scores_container.get_children():
+		scores_container.remove_child(child)
+		child.queue_free()
+
+	if high_scores.is_empty():
+		var empty_label: Label = Label.new()
+		empty_label.text = "No high scores yet"
+		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		scores_container.add_child(empty_label)
+		return
+
+	for i in range(high_scores.size()):
+		var entry: Dictionary = high_scores[i]
+
+		var score_label: Label = Label.new()
+		score_label.text = "%d. %s  -  %d" % [
+			i + 1,
+			entry["name"],
+			entry["score"]
+		]
+
+		scores_container.add_child(score_label)
+
+func load_high_scores() -> void:
+	high_scores.clear()
+
+	if not FileAccess.file_exists(HIGH_SCORE_FILE):
+		return
+
+	var file: FileAccess = FileAccess.open(HIGH_SCORE_FILE, FileAccess.READ)
+
+	if file == null:
+		push_warning("Could not open high-score file.")
+		return
+
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+
+	if not data is Array:
+		push_warning("Invalid high-score file format.")
+		return
+
+	for entry: Variant in data:
+		if entry is Dictionary:
+			if entry.has("name") and entry.has("score"):
+				high_scores.append({
+					"name": str(entry["name"]),
+					"score": int(entry["score"])
+				})
+				
+func save_high_scores() -> void:
+	var file: FileAccess = FileAccess.open(HIGH_SCORE_FILE, FileAccess.WRITE)
+
+	if file == null:
+		push_warning("Could not save high-score file.")
+		return
+
+	file.store_string(JSON.stringify(high_scores, "\t"))
+	file.close()
+	
+func qualifies_high_score() -> bool:
+	if high_scores.size() < 10:
+		return true
+
+	var lowest_score: int = int(high_scores[0]["score"])
+
+	for entry: Dictionary in high_scores:
+		lowest_score = mini(lowest_score, int(entry["score"]))
+
+	return score > lowest_score
+	
+func get_random_player_name() -> String:
+	return DEFAULT_PLAYER_NAMES.pick_random()
+	
+func show_name_entry() -> void:
+	label_name_entry_score.text = "Your score: %d" % score
+	name_input.text = ""
+	name_input.placeholder_text = get_random_player_name()
+
+	panel_name_entry.show()
+	name_input.grab_focus()
+	
+func submit_high_score() -> void:
+	var player_name: String = name_input.text.strip_edges()
+
+	if player_name.is_empty():
+		player_name = name_input.placeholder_text
+
+	high_scores.append({
+		"name": player_name,
+		"score": score
+	})
+
+	high_scores.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["score"]) > int(b["score"])
+	)
+
+	if high_scores.size() > 10:
+		high_scores.resize(10)
+
+	save_high_scores()
+	panel_name_entry.hide()
+	update_high_scores_display()
+	
+									
