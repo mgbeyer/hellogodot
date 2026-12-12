@@ -25,9 +25,41 @@ The game is a simple Tetris implementation with the following features:
 | Space | Hard drop |
 | P | Pause / Resume |
 
-The real goal, however, is to learn the ropes before moving on to something bigger.
+## High Score Storage
 
-**What's next?**
+High scores are saved locally in a JSON file named `highscores.json`.
+
+The file is stored in Godot's application data directory, using the `user://` path:
+
+- **Windows:** `%APPDATA%\Godot\app_userdata\HelloTetris\highscores.json`
+- **Linux:** `~/.local/share/godot/app_userdata/HelloTetris/highscores.json`
+
+The file contains up to ten entries, sorted by score in descending order.
+
+Example:
+
+```json
+[
+    {
+        "name": "TETRIMINATOR",
+        "score": 12500
+    },
+    {
+        "name": "BLOCKOB",
+        "score": 9800
+    },
+    {
+        "name": "LINE DANCER",
+        "score": 7200
+    }
+]
+```
+
+The file is created automatically when the first qualifying high score is saved.
+
+## What's Next?
+
+The real goal, however, is to learn the ropes before moving on to something bigger.
 
 My next project will be a proper retro-style platform game, inspired by the look and feel of classic 1980s games.
 
